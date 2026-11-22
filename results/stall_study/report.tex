@@ -1,0 +1,174 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{amsmath,booktabs,graphicx,hyperref}
+\hypersetup{colorlinks=true,urlcolor=blue}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\begin{document}
+\begin{center}
+{\LARGE Decoder Latency and Gate Stalls}\\[6pt]
+{\large A simple benchmark data report}\\[4pt]
+9 November 2026
+\end{center}
+\section*{1. Question and model}
+How many extra cycles appear when every gate receives a sampled decoder delay?
+Run A has zero decoder delay. Run B uses measured MWPM, BP+OSD or union-find latency.
+Both use the same circuit and the same gate-cost convention.
+
+\textbf{Settings.} Rotated surface-code Z memory; $d=15$; $15$ SE rounds per input;
+noise parameter $p=0.001$; $\tau_{\rm SE}=1.0\,\mu\mathrm{s}$.
+One logical cycle is assumed to last
+\[
+\tau_L=d\tau_{\rm SE},\qquad y_i=\frac{x_i}{d\tau_{\rm SE}}.
+\]
+Here $x_i$ is sampled with replacement from measured decoding times for one
+\emph{complete detection-event vector}, not one detector bit. The input comprises
+all 15 SE rounds. Each benchmark gate is assigned one such decode job.
+This is a workload assumption, not a simulation of that gate's physical errors.
+
+\textbf{Accumulation rule.} Every non-barrier operation has ideal cost one cycle.
+Decoding is additional work with no overlap. In a serial chain,
+\[
+S_n=\sum_{i=1}^{n}y_i,\qquad
+\text{stalls}=\lfloor S_n\rfloor,\qquad B=n+\lfloor S_n\rfloor.
+\]
+Fractions carry forward: $0.4+0.4+0.4$ gives one stall and a $0.2$ remainder.
+Exactly $1.0$ adds one stall. A final remainder below one is retained in the raw
+output but is not charged another whole stall. Continuous and ceiling totals
+are also saved to avoid hiding this convention.
+
+\textbf{DAG execution.} Independent branches remain parallel, with unlimited
+decoder capacity. For gate $i$, with predecessors $P_i$ and gate cost $g_i$,
+\[
+a_i=\max_{j\in P_i}a_j+g_i,\quad
+b_i=\max_{j\in P_i}b_j+g_i+y_i,
+\quad A=\max_i a_i,\quad B=\lfloor\max_i b_i\rfloor.
+\]
+An empty predecessor maximum is zero. Barriers have $g_i=y_i=0$.
+The model carries fractional timing through dependencies; it does not place a
+physical feedback deadline at each gate. Stalls are $B-A$; slowdown is $B/A$.
+\newpage
+\section*{2. Measured decoder inputs}
+\begin{center}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Decoder & Inputs & Median ($\mu$s) & P95 & P99 & Failures\\
+\midrule
+mwpm & 1000 & 70.5 & 93.4 & 125.7 & 0 \\
+bp-osd & 1000 & 60319.0 & 62541.5 & 65161.5 & 0 \\
+union-find & 1000 & 5818.1 & 8505.1 & 12848.6 & 0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Failures count an unresolved syndrome or an incorrect logical answer. These times
+remain in the latency distribution: finishing fast does not mean decoding correctly.
+Failure counts here describe the memory experiment, not benchmark success probabilities.
+Zero observed failures does not prove a zero underlying failure probability.
+
+\includegraphics[width=\linewidth]{latency_cdf.pdf}
+
+The CDF is $F(t)=P(T\leq t)$. For example, a height of $0.90$ means 90\% of measured
+calls returned by that time. All observed times, including outliers, are retained.
+The maximum observation is not a proven worst-case bound.
+
+\textbf{Measurement scope.} One local CPU Python decode call after warmup,
+including adapter and logical-projection work. Stim supplies the same sampled
+inputs to all three decoders. Acquisition, transport, queueing and feedforward
+are excluded. BP+OSD uses 30 min-sum BP iterations at most and OSD order zero;
+union-find is the LDPC unweighted cluster-inversion implementation.
+
+\textbf{Sampling.} Each circuit/decoder pair has 200 resampled runs.
+Every gate and run draws from the full empirical distribution independently.
+The random seed is 20261109. Common uniform ranks are used across decoders for
+comparability. This models neither temporal correlations nor accuracy-conditioned
+gate execution. No measured distance is relabeled as another distance.
+\newpage
+\section*{3. DAG results: zero delay versus sampled delay}
+\begin{center}
+\small
+\begin{tabular}{llrrrr}
+\toprule
+Circuit & Decoder & A cycles & Median B & Median stalls & $B/A$\\
+\midrule
+Adder & mwpm & 99 & 569 & 470 & 5.75 \\
+Adder & bp-osd & 99 & 341,989 & 341,890 & 3454.43 \\
+Adder & union-find & 99 & 40,906 & 40,807 & 413.19 \\
+Ising & mwpm & 7,624 & 98,717 & 91,093 & 12.95 \\
+Ising & bp-osd & 7,624 & 26,177,480 & 26,169,856 & 3433.56 \\
+Ising & union-find & 7,624 & 3,156,060.5 & 3,148,436.5 & 413.96 \\
+Shor & mwpm & 51 & 292 & 241 & 5.73 \\
+Shor & bp-osd & 51 & 177,062 & 177,011 & 3471.80 \\
+Shor & union-find & 51 & 20,984 & 20,933 & 411.45 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\includegraphics[width=\linewidth]{slowdown.pdf}
+
+Bars show median slowdown. Error bars span the 5th to 95th percentiles of
+resampled runs; these are simulation intervals conditional on the fixed measured
+pool, not confidence intervals for hardware performance.
+
+The ideal DAG depths are 99 (Adder), 7,624 (Ising) and 51 (Shor). Full circuits,
+not the 45-operation previews, are scheduled. The gate counts are 142, 52,834
+and 65 respectively. Gates on separate branches can proceed in parallel.
+The ideal gate duration of one cycle is an assumption applied equally to A and B;
+it has not been calibrated for individual H, S, T or CX operations.
+
+\textbf{Tail sensitivity.} The maximum measured MWPM time was
+61,041.6 $\mu$s, versus a median of 70.5 $\mu$s. Reusing this rare long
+observation can strongly affect a large circuit. Its cause has not been diagnosed;
+it is retained as an observation, not interpreted as inherent algorithmic cost.
+Half-cycle medians in the tables arise from averaging the two middle integer runs.
+\newpage
+\section*{4. Serial reference and interpretation}
+This reference follows source order with no parallel gate execution. It implements
+the direct ``for each gate, keep adding fractions'' calculation.
+\begin{center}
+\small
+\begin{tabular}{llrrrr}
+\toprule
+Circuit & Decoder & A cycles & Median B & Median stalls & $B/A$\\
+\midrule
+Adder & mwpm & 142 & 810.5 & 668.5 & 5.71 \\
+Adder & bp-osd & 142 & 486,593.5 & 486,451.5 & 3426.71 \\
+Adder & union-find & 142 & 58,378 & 58,236 & 411.11 \\
+Ising & mwpm & 52,834 & 517,681 & 464,847 & 9.80 \\
+Ising & bp-osd & 52,834 & 181,089,509 & 181,036,675 & 3427.52 \\
+Ising & union-find & 52,834 & 21,845,183.5 & 21,792,349.5 & 413.47 \\
+Shor & mwpm & 65 & 370 & 305 & 5.69 \\
+Shor & bp-osd & 65 & 222,804 & 222,739 & 3427.75 \\
+Shor & union-find & 65 & 26,612 & 26,547 & 409.42 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{What we have learned.} This calculation connects measured software
+latencies to reproducible cycle-accounting results. Differences reflect the
+measured pools, circuit dependencies and stated timing assumptions. They do not
+establish a universal hardware slowdown or guarantee a correct computation.
+
+\textbf{What is not included.} No magic-state factory, injection-branch model,
+finite decoder queue, gate-specific duration, decoding overlap or added syndrome
+work during stalls is modeled. We do not add H or S as dummy gates. Failed
+decodes do not trigger retries or aborts in this timing-only experiment.
+The empirical pool is reused many times; resampling adds scheduling trials,
+not new physical measurements. A 100\% completion choice would mean only the
+maximum observed sample; this report instead samples the entire distribution.
+
+\textbf{Files to inspect.} \texttt{qec\_study/stall\_study.py} implements the model.
+\texttt{summary.csv} contains both schedules, cycle statistics and slowdown;
+\texttt{runs.csv} contains individual runs. \texttt{gate\_trace.csv} shows every
+gate for the first run, its sampled latency and serial fractional accumulator.
+\texttt{manifest.json} records settings and source hashes. \texttt{report.tex}
+is this report's editable LaTeX source.
+
+\textbf{Reproduce from Research.} With the supplied default paths:
+\begin{quote}\small\ttfamily
+.\textbackslash.venv\textbackslash Scripts\textbackslash python.exe -B
+qec\_study/stall\_study.py
+\end{quote}
+Change \texttt{--distance}, \texttt{--rounds}, \texttt{--noise} and
+\texttt{--samples} together to select compatible measured data;
+\texttt{--trials}, \texttt{--seed} and \texttt{--round-us} control the simulation.
+\end{document}

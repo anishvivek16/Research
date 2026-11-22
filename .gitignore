@@ -1,0 +1,20 @@
+.venv/
+__pycache__/
+.tools/
+tmp/pdfs/
+
+# Keep the principal evidence; leave exploratory and smoke outputs local.
+results/*
+!results/decoder_comparison/
+!results/stall_latency_d15/
+!results/benchmark_dags/
+!results/stall_study/
+!results/running_slides/
+results/running_slides/*
+!results/running_slides/README.md
+
+# This full trace is reproducible; retain summary and per-run results in Git.
+results/stall_study/gate_trace.csv
+*.aux
+*.log
+*.synctex.gz

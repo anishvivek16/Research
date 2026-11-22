@@ -1,0 +1,4 @@
+group,shots,failures,logical_failures,syndrome_failures,fallback_fraction,failure_rate,failure_ci95_low,failure_ci95_high,mean_us,median_us,p95_us,p99_us,max_observed_us,assumed_step_us,fraction_over_two_steps
+surface-z_d15_r15_p0.001 / bp-osd,1000,0,0,0,0.803,0.0,0.0,0.003826898586390522,51382.8375,60319.0,62541.505,65161.547999999995,75508.9,15.0,1.0
+surface-z_d15_r15_p0.001 / mwpm,1000,0,0,0,0.0,0.0,0.0,0.003826898586390522,131.68570000000003,70.5,93.43499999999997,125.74899999999995,61041.6,15.0,1.0
+surface-z_d15_r15_p0.001 / union-find,1000,0,0,0,0.0,0.0,0.0,0.003826898586390522,6185.4956999999995,5818.1,8505.07,12848.614999999996,46320.4,15.0,1.0
