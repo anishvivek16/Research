@@ -55,6 +55,52 @@ The output is in `results/benchmark_dags/`. Start with its `summary.csv`, then
 look at a benchmark's `dag_preview.png` and `dag.json`. Full graphs are exported;
 the previews deliberately show only the first 45 operations.
 
+## Million-shot CPU latency study
+
+`million_study.py` generates one million independent simulated shots by default.
+Every decoder gets the same shots, for three million timed calls overall.
+The circuit uses rotated surface-code Z memory with rounds equal to distance
+and noise 0.001. The default is distance 7, the smaller option on the
+whiteboard. Distance 9 is also available for a follow-up.
+
+| Distance | Data qubits | Detector bits per shot |
+| ---: | ---: | ---: |
+| 5 (original comparison) | 25 | 120 |
+| 7 | 49 | 336 |
+| 9 | 81 | 720 |
+| 10 | 100 | 989 |
+| 15 | 225 | 3,360 |
+
+The data-qubit count is \(d^2\). The script gets the exact syndrome length from
+Stim's circuit. \(d^3\) is a scaling estimate for a block with \(d\) rounds.
+
+```powershell
+.\.venv\Scripts\python.exe -B qec_study/million_study.py --distance 7 --out results/million_d7
+```
+
+Use a fresh output directory. Each completed NPZ shard contains packed syndrome
+bits (little-endian within each byte), separate logical truth, per-decoder
+predictions, elapsed nanoseconds, syndrome checks, and BP fallback flags.
+`metadata.json` records decoder column order, package and circuit provenance,
+and the parameters needed to regenerate inputs. The seed for each shard and
+its starting shot index are stored in that shard. Summary percentiles and the
+CDF use all recorded calls, including outliers and failed answers. Each
+histogram counts sampled inputs, including repeated syndrome patterns.
+`COMPLETE` appears after the final summary and plots have been written.
+
+The timing model assumes one logical cycle consists of `d` syndrome-extraction
+(SE) rounds. With `--round-us 1.0`, a logical cycle at distance 7 takes 7 µs,
+so 21 µs of decoding is three modeled cycles. In general, divide the measured
+decode time by `d * round_us`. The summary reports percentiles in both units.
+The round duration is a model input and does not change the recorded CPU times.
+
+The timer measures one warmed-up CPU decode call including its Python adapter.
+Decoder construction, Stim sampling, scoring, and disk writes are outside that
+timer. The compact study checks correction parity and logical outputs on every
+shot. The verification suite separately checks replay on a small set.
+These measurements characterize these library configurations on this computer.
+They do not include streaming, queueing, or hardware feedback.
+
 ## Gate stalls and the LaTeX report
 
 `stall_study.py` samples one measured complete-syndrome latency for each gate,

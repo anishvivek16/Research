@@ -9,6 +9,12 @@ results/*
 !results/stall_latency_d15/
 !results/benchmark_dags/
 !results/stall_study/
+!results/million_d7/
+!results/million_d10/
+!results/million_pilot_d7/
+!results/million_pilot_d10/
+!results/million_pilot_d15/
+results/million_*/*.partial
 !results/running_slides/
 results/running_slides/*
 !results/running_slides/README.md

@@ -84,7 +84,7 @@ class MatchingAdapter:
     def decode(self, syndrome):
         return self.decoder.decode(syndrome)
 
-    def inspect(self, syndrome, prediction):
+    def inspect(self, syndrome, prediction, details=True):
         # Ask for the selected edges, then independently add up their effects.
         # A boundary (-1) is not an actual detector, so it is skipped in parity.
         edges = self.decoder.decode_to_edges_array(syndrome)
@@ -100,6 +100,8 @@ class MatchingAdapter:
                 edge_prediction[fault] ^= 1
         if not np.array_equal(edge_prediction,prediction) or not np.array_equal(parity,syndrome):
             raise RuntimeError('Matching correction verification failed')
+        if not details:
+            return dict(syndrome_explained=True, fallback_used=None)
         return dict(correction_edges=edges.tolist(),correction_mechanisms=None,
                     syndrome_explained=True,bp_converged=None,bp_iterations=None,fallback_used=None)
 
@@ -143,7 +145,7 @@ class LdpcAdapter:
         # @ multiplies the matrix by the error estimate; % 2 keeps binary parity.
         return np.asarray(self.logicals @ self.last_correction,dtype=np.uint8).reshape(-1) % 2
 
-    def inspect(self, syndrome, prediction):
+    def inspect(self, syndrome, prediction, details=True):
         # Does the candidate actually recreate the syndrome? BP may hit its
         # iteration cap without doing so; record that instead of hiding it.
         reproduced = np.asarray(self.checks @ self.last_correction).reshape(-1) % 2
@@ -154,12 +156,15 @@ class LdpcAdapter:
         converged = getattr(self.decoder,'converge',None)
         if converged is not None:
             converged = bool(converged)
+        fallback = (not converged) if converged is not None and self.name == 'bp-osd' else None
+        if not details:
+            return dict(syndrome_explained=bool(explained), fallback_used=fallback)
         return dict(correction_edges=None,
             correction_mechanisms=np.flatnonzero(self.last_correction).tolist(),
             correction_mechanism_details=[self.mechanisms[i] for i in np.flatnonzero(self.last_correction)],
             syndrome_explained=bool(explained),bp_converged=converged,
             bp_iterations=int(self.decoder.iter) if hasattr(self.decoder,'iter') else None,
-            fallback_used=(not converged) if converged is not None and self.name == 'bp-osd' else None)
+            fallback_used=fallback)
 
     def check_repeated_predictions(self, inputs, predictions):
         # LDPC has no equivalent batch API here; check deterministic replay instead.

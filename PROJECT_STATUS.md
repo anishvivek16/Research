@@ -1,6 +1,31 @@
 # Research status and handoff
 
-Updated: **21 November 2026**.
+Updated: **29 November 2026**.
+
+## Million-shot decoder study
+
+The distance-7 rotated surface-code memory run is complete. Stim generated
+one million shots at noise 0.001 with seven syndrome-extraction rounds and
+336 detector bits per shot. Each of the three decoders processed the same
+inputs, for three million timed CPU calls.
+
+| Decoder | Median (µs) | P95 (µs) | P99 (µs) | Failed decodes |
+| --- | ---: | ---: | ---: | ---: |
+| MWPM | 10.3 | 40.0 | 70.2 | 20 |
+| BP+OSD | 495.6 | 4,119.3 | 6,659.6 | 45 |
+| Union-find | 373.1 | 945.2 | 1,482.3 | 2,607 |
+
+See the [summary](results/million_d7/summary.csv),
+[CDF and histograms](results/million_d7/latencies.png), and
+[run metadata](results/million_d7/metadata.json). The result folder contains
+all 1,000 raw shards. The [study guide](qec_study/START_HERE.md#million-shot-cpu-latency-study)
+describes the data format and the assumed 7 µs logical time step.
+
+The separate distance-10 collection stopped after 37,000 shots when the
+study switched to distance 7. Its metadata records the planned one million
+shots. The completed shards document the actual count. The three pilot
+runs are included for context. The earlier stall report uses the separate
+distance-15 data described below.
 
 ## Purpose of the research
 

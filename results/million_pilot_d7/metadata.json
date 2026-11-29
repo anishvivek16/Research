@@ -1,0 +1,35 @@
+{
+  "code": "surface-z",
+  "distance": 7,
+  "rounds": 7,
+  "noise": 0.001,
+  "shots": 1200,
+  "batch_size": 400,
+  "first_seed": 70124,
+  "detector_bits": 336,
+  "observable_bits": 1,
+  "syndrome_bit_order": "little",
+  "decoders": [
+    "mwpm",
+    "bp-osd",
+    "union-find"
+  ],
+  "bp_iterations": 30,
+  "qec_round_us": 1,
+  "python": "3.12.14",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "processor": "AMD64 Family 26 Model 36 Stepping 0, AuthenticAMD",
+  "packages": {
+    "stim": "1.16.0",
+    "pymatching": "2.4.0",
+    "ldpc": "2.4.1",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1"
+  },
+  "circuit_sha256": "3fbd12597e83b09a18df9939abcc8804ad2be30761a9d75dbd8ee94878ac56f5",
+  "source_sha256": {
+    "million_study.py": "1446fd971003b3094011f3a64718134d477cf3502347c79b11bf409eac9784d3",
+    "latency_study.py": "d02fbcb26d36432de37e71a61feda536f011a01634df6b1c45a963ce5cfdc96b",
+    "decoder_adapters.py": "e86a74a1470b42f3504ef5710f37921cbce9ee261336bfcdc09bc8c29dd728bc"
+  }
+}
