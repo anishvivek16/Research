@@ -1,28 +1,28 @@
-# QEC decoder latency research
+# Quantum decoder experiments
 
-Start with **[PROJECT_STATUS.md](PROJECT_STATUS.md)** for the completed work,
-current results, Google research links, and deferred distance-15 update.
+Compare MWPM, BP+OSD and union-find on identical Stim detection-event records. Run the commands from the repository root with Python 3.12 and the project environment active.
 
-The simplified PDF and introductory slides currently use **d=5**. Separate
-**d=15** measurements and a stall-model report already exist; the user deferred
-switching the presentation to d=15. See the status sheet before changing datasets.
+## Installation and verification
 
-The current study is organized in **qec_study/**.
+```powershell
+python -m pip install -r requirements.txt
+python verification/run_checks.py
+```
 
-Start with [qec_study/START_HERE.md](qec_study/START_HERE.md) for the reading order
-and updated run commands, then [the walkthrough](qec_study/notes/CODE_WALKTHROUGH.md).
+## Distance-7 latency benchmark
 
-The main script is [latency_study.py](qec_study/latency_study.py). Decoder
-implementations are connected through [decoder_adapters.py](qec_study/decoder_adapters.py),
-and [report_view.py](qec_study/report_view.py) builds the interactive graphs.
+```powershell
+python qec_study/million_study.py --distance 7 --shots 1000000 --batch-size 1000 --seed 2026113700 --out results/d7_new
+```
 
-Existing measurements and reports remain in `results/`. The installed Python
-virtual environment remains in `.venv/`; dependency versions are in `requirements.txt`.
+Use a new output directory for each run. For a quick check, set `--shots 20`. The script saves packed inputs, predictions, observed logical flips and individual call times, plus run settings and a summary CSV. Seeds control simulated inputs. Timings depend on the machine and workload.
 
-Older experiments are in `archive/`. Optional correctness checks are in
-`verification/`. The main study folder contains the study scripts and DAG parser,
-the starting guide, and a `notes/` folder.
+## Circuit stall experiment
 
-The active decoders are **MWPM, BP+OSD and union-find**. Supplied QASM inputs are
-in `benchmarks/`; full parsed dependency DAGs are in `results/benchmark_dags/`.
-See [the November 6 audit and teaching notes](qec_study/notes/AUDIT_AND_DAG_GUIDE.md).
+```powershell
+python qec_study/latency_study.py --distances 15 --rounds 15 --noise 0.001 --shots 500 --seeds 42 43 --out results/stall_latency_d15
+python qec_study/parse_benchmarks.py benchmarks/adder_n10_ft.qasm benchmarks/ising_n10_ft.qasm benchmarks/shor_n5_ft.qasm
+python qec_study/stall_study.py --trials 200
+```
+
+The first command measures decoder calls and writes the JSON input used by the stall simulation. The parser builds gate-dependency DAGs from the supplied QASM circuits. The final command samples measured delays, converts them to logical cycles, and compares each delayed schedule with its zero-delay baseline. Generated files stay under `results/` and are ignored by Git.

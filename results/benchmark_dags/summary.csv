@@ -1,4 +1,0 @@
-name,qubits,classical_bits,operations,gates,dependencies,unit_operation_depth,max_parallel_unit_operations,t_count,tdg_count,t_or_tdg_count,measurements,gate_counts,acyclic,native_dag_agrees,timing_model
-adder_n10_ft,10,0,142,142,197,99,5,32,24,56,0,"{""cx"": 65, ""h"": 16, ""t"": 32, ""tdg"": 24, ""x"": 5}",True,True,No hardware timing assigned; non-barrier operations have unit cost only for dependency-depth analysis
-ising_n10_ft,10,0,52834,52834,52914,7624,10,20728,0,20728,0,"{""cx"": 90, ""h"": 20978, ""s"": 10899, ""t"": 20728, ""x"": 139}",True,True,No hardware timing assigned; non-barrier operations have unit cost only for dependency-depth analysis
-shor_n5_ft,5,5,65,65,90,51,3,14,9,23,0,"{""cx"": 30, ""h"": 8, ""s"": 3, ""t"": 14, ""tdg"": 9, ""x"": 1}",True,True,No hardware timing assigned; non-barrier operations have unit cost only for dependency-depth analysis

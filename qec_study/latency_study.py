@@ -1,12 +1,4 @@
-"""Run the decoder experiment and turn its results into the PI's probability plot.
-
-Start reading at main() near the bottom. It follows this order:
-    choose settings -> build circuit -> sample and time -> summarize -> save graphs.
-
-The actual timing happens in measure_inputs(). The probability curve is built in
-cumulative_probability(). Decoder-specific details live in decoder_adapters.py.
-See STUDY_GUIDE.md for commands and the assumptions behind this experiment.
-"""
+"""Measure single-sample decoder latency and save inputs, predictions and summaries."""
 # argparse reads the options I type after the script name.
 # csv/json save results, platform records the computer, and time measures latency.
 # Path builds file paths without joining Windows backslashes by hand.
@@ -174,12 +166,6 @@ def summarize(records, round_us):
     return summaries
 
 
-def write_report(records, geometry, summaries, folder):
-    # Report presentation is separate from simulation and timing.
-    from report_view import write_readable_report
-    write_readable_report(records, geometry, summaries, folder)
-
-
 def main():
     """Entry point: read settings, run the sweep, and save reproducible outputs."""
     # 6. READ SETTINGS FROM THE COMMAND YOU TYPE
@@ -269,8 +255,7 @@ def main():
         schedule='parallel',omp_thread_count=1,osd_method='OSD_0',osd_order=0,
         union_find_method='inversion',max_bp_iterations=args.bp_iterations)
     (args.out/'metadata.json').write_text(json.dumps(metadata,indent=2))
-    write_report(records,geometry,summaries,args.out)
-    print(f'Report: {(args.out/"latency_report.html").resolve()}')
+    print(f"Measurements saved in {args.out.resolve()}")
 
 
 if __name__=='__main__':

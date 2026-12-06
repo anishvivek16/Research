@@ -73,32 +73,6 @@ def summarize_shards(paths, output, distance, round_us):
         writer = csv.DictWriter(file, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
-    plot_latencies(arrays['latency_ns'] / 1000, output, distance)
-
-
-def plot_latencies(latencies_us, output, distance):
-    from matplotlib.figure import Figure
-
-    figure = Figure(figsize=(11, 7), layout='constrained')
-    axes = figure.subplots(2, 2).ravel()
-    cdf = axes[0]
-    low, high = latencies_us.min(), latencies_us.max()
-    if low == high:
-        low, high = low * .95, high * 1.05
-    bins = np.geomspace(low, np.nextafter(high, np.inf), 41)
-    for column, (name, axis) in enumerate(zip(ALL_DECODERS, axes[1:])):
-        times = latencies_us[:, column]
-        values, counts = np.unique(times, return_counts=True)
-        cdf.step(values, np.cumsum(counts) / len(times), where='post', label=name)
-        axis.hist(times, bins=bins)
-        axis.set(title=name, ylabel='Samples')
-        axis.set_yscale('log')
-    cdf.set(title='Empirical latency CDF', ylabel='Fraction returned')
-    cdf.legend()
-    for axis in axes:
-        axis.set(xscale='log', xlim=(low, high), xlabel='Decode latency (µs)')
-    figure.suptitle(f'Rotated surface-code Z memory, d={distance}, {len(latencies_us):,} shots per decoder')
-    figure.savefig(output / 'latencies.png', dpi=150)
 
 
 def main():

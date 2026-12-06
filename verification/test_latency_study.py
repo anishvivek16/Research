@@ -1,11 +1,9 @@
 """Checks for the probability curves, shared inputs and decoder correctness."""
-import tempfile
 import unittest
-from pathlib import Path
 
 import numpy as np
 from latency_study import (CODES, DECODERS, cumulative_probability,
-    failure_interval, make_circuit, measure_inputs, summarize, write_report)
+    failure_interval, make_circuit, measure_inputs, summarize)
 
 
 class LatencyStudyTests(unittest.TestCase):
@@ -37,7 +35,7 @@ class LatencyStudyTests(unittest.TestCase):
                 self.assertTrue(all(r['actual']==pair[0]['actual'] for r in pair))
             self.assertTrue(all(r['decode_us']>0 and np.isfinite(r['decode_us']) for r in rows))
 
-    def test_report_and_budget_summary(self):
+    def test_budget_summary(self):
         circuit=make_circuit('surface-z',3,3,.003)
         rows,_,_=measure_inputs(circuit,40,42,DECODERS)
         for r in rows:
@@ -45,21 +43,6 @@ class LatencyStudyTests(unittest.TestCase):
         summary=summarize(rows,1.)
         self.assertEqual(sum(r['shots'] for r in summary),40*len(DECODERS))
         self.assertTrue(all(r['assumed_step_us']==3 for r in summary))
-        with tempfile.TemporaryDirectory() as folder:
-            write_report(rows,{'test':circuit.get_detector_coordinates()},summary,Path(folder))
-            text=(Path(folder)/'latency_report.html').read_text(encoding='utf-8')
-            self.assertTrue('Probability of returning an answer by time t' in text)
-            self.assertTrue('chooseSamples' in text)
-
-    def test_report_series_preserve_all_samples_and_outliers(self):
-        from report_view import prepare_series
-        rows=[dict(group='test',geometry_key='test',decoder='mwpm',decode_us=t)
-              for t in [1.,1.,5.,33000.]]
-        series=prepare_series(rows)[0]
-        self.assertEqual(series['cdf']['y'],[.5,.75,1.])
-        self.assertEqual(series['cdf']['x'][-1],33000.)
-        ids=[i for b in series['histogram']['bins'] for i in b]
-        self.assertEqual(sorted(ids),[0,1,2,3])
 
 
 if __name__=='__main__':

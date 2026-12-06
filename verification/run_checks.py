@@ -5,7 +5,6 @@ import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'qec_study'))
-sys.path.insert(0, str(ROOT / 'archive'))
 
 if __name__ == '__main__':
     suite = unittest.defaultTestLoader.discover(str(ROOT / 'verification'), pattern='test_*.py')

@@ -1,3 +1,2 @@
-# Preserve benchmark and evidence bytes so recorded SHA-256 values stay valid.
+# Preserve the original QASM bytes for source hashes.
 benchmarks/*.qasm -text
-results/** -text

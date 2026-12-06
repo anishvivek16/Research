@@ -120,38 +120,7 @@ def write_csv(path,rows):
         writer.writerows({k:json.dumps(v) if isinstance(v,(list,dict)) else v for k,v in row.items()} for row in rows)
 
 
-def write_preview(data,path,limit=45):
-    """A small preview is readable; the full graph remains in JSON/DOT/CSV."""
-    import matplotlib
-    matplotlib.use('Agg')
-    import matplotlib.pyplot as plt
-    nodes = data['nodes'][:limit]
-    fig,ax = plt.subplots(figsize=(18,6),layout='constrained')
-    positions = {}
-    for node in nodes:
-        wire_index = min((data['quantum_wires'].index(q) for q in node['qubits']),default=0)
-        positions[node['id']] = (node['unit_start'],-wire_index)
-    for edge in data['edges']:
-        if edge['source'] in positions and edge['target'] in positions:
-            ax.annotate('',xy=positions[edge['target']],xytext=positions[edge['source']],
-                arrowprops=dict(arrowstyle='->',color='#a6b1bd',lw=.8,shrinkA=12,shrinkB=12))
-    for node in nodes:
-        x,y = positions[node['id']]
-        ax.text(x,y,f"{node['id']}\n{node['gate']}",ha='center',va='center',fontsize=7,
-                bbox=dict(boxstyle='round,pad=.25',facecolor='#ffdfaa' if node['is_t_resource'] else '#dfecf7',edgecolor='#5b7185'))
-    ax.set_yticks(range(-len(data['quantum_wires'])+1,1),list(reversed(data['quantum_wires'])))
-    ax.set_xlabel('Earliest unit-operation start layer (not hardware time)')
-    ax.set_ylabel('Gate placed at its lowest-numbered operand wire')
-    if positions:
-        ax.set_xlim(-1,max(x for x,y in positions.values())+1)
-    ax.set_ylim(-len(data['quantum_wires'])+.4,.8)
-    ax.grid(axis='x',alpha=.15)
-    ax.set_title(f"{data['summary']['name']}: first {len(nodes)} of {len(data['nodes'])} operations\nArrows are dependencies; orange = T or T-dagger. Full DAG is exported separately.")
-    fig.savefig(path,dpi=150)
-    plt.close(fig)
-
-
-def export_benchmark(source,output,preview=True):
+def export_benchmark(source,output):
     circuit = qasm2.load(source,strict=True)
     data = build_dag(circuit,source.stem)
     data['source'] = dict(filename=source.name,sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
@@ -161,16 +130,6 @@ def export_benchmark(source,output,preview=True):
     (folder/'dag.json').write_text(json.dumps(data,indent=2),encoding='utf-8')
     write_csv(folder/'nodes.csv',data['nodes'])
     write_csv(folder/'edges.csv',data['edges'])
-    with (folder/'dag.dot').open('w',encoding='utf-8') as f:
-        f.write('digraph circuit {\n  rankdir=LR;\n')
-        for node in data['nodes']:
-            label=f"{node['id']}: {node['gate']} {','.join(node['qubits'])}"
-            f.write(f"  n{node['id']} [label={json.dumps(label)}];\n")
-        for edge in data['edges']:
-            f.write(f"  n{edge['source']} -> n{edge['target']} [label={json.dumps(','.join(edge['wires']))}];\n")
-        f.write('}\n')
-    if preview:
-        write_preview(data,folder/'dag_preview.png')
     return data['summary']
 
 
@@ -178,13 +137,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('files',nargs='+',type=Path,help='Input QASM files (explicit paths)')
     parser.add_argument('--out',type=Path,default=ROOT/'results'/'benchmark_dags')
-    parser.add_argument('--no-preview',action='store_true')
     args = parser.parse_args()
     if len({p.stem for p in args.files})!=len(args.files):
         parser.error('Input filenames must have distinct stems to prevent output collisions')
     summaries = []
     for source in args.files:
-        summary = export_benchmark(source,args.out,not args.no_preview)
+        summary = export_benchmark(source,args.out)
         summaries.append(summary)
         print(f"{source.name}: {summary['operations']} operations, {summary['dependencies']} edges, dependency depth {summary['unit_operation_depth']}",flush=True)
     (args.out/'summary.json').write_text(json.dumps(summaries,indent=2),encoding='utf-8')
